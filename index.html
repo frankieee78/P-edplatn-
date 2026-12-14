@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moje předplatná</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#3552d6">
+<style>
+:root{--bg:#f4f5f8;--card:#fff;--text:#171a21;--muted:#5d6472;--line:#dde0e7;--accent:#3552d6;--on-accent:#fff;
+  --red:#c62828;--red-bg:#fdecec;--orange:#b25300;--orange-bg:#fff0e0;--yellow:#7a6200;--yellow-bg:#fff8d6}
+:root[data-theme="dark"]{--bg:#111318;--card:#1b1e26;--text:#eceef3;--muted:#a3a9b8;--line:#2f3441;--accent:#8ea2ff;--on-accent:#0e1330;
+  --red:#ff8a80;--red-bg:#3a1c1e;--orange:#ffb870;--orange-bg:#37271a;--yellow:#f0d864;--yellow-bg:#33301a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:1.4rem;margin:8px 0}
+h2{font-size:1.05rem;margin:24px 0 8px}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:9px 14px;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+button.danger{color:var(--red)}
+.totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px}
+.box,.item,details,.warn{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.box small,.meta{color:var(--muted);font-size:.88rem}
+.box strong{display:block;font-size:clamp(.95rem,4.9vw,1.55rem);font-variant-numeric:tabular-nums}
+.item{margin-bottom:10px}
+.item.red{background:var(--red-bg);border-color:var(--red)}
+.item.orange{background:var(--orange-bg);border-color:var(--orange)}
+.item.yellow{background:var(--yellow-bg);border-color:var(--yellow)}
+.row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.name{font-weight:600;overflow-wrap:anywhere}
+.price{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.when{font-weight:600}
+.red .when{color:var(--red)}.orange .when{color:var(--orange)}.yellow .when{color:var(--yellow)}
+.note{margin-top:4px;font-size:.9rem;overflow-wrap:anywhere;white-space:pre-wrap}
+.actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 0}
+.warn{border-color:var(--red);background:var(--red-bg);margin-top:12px}
+details{margin-top:14px}
+summary{cursor:pointer;font-weight:600}
+label{display:block;margin-top:12px;font-size:.9rem;color:var(--muted)}
+input,select,textarea{display:block;width:100%;margin-top:4px;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px}
+dialog{width:min(520px,calc(100vw - 24px));max-height:92vh;overflow:auto;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--text);padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));column-gap:10px}
+input{min-width:0}
+.error{color:var(--red);margin:10px 0 0;min-height:1.2em}
+.check{display:flex;gap:10px;align-items:center;color:var(--text)}
+.check input{width:20px;height:20px;margin:0;flex:none}
+.soon{margin-top:12px;border-color:var(--orange)}
+.soon ul{margin:6px 0 0;padding-left:20px}
+.item.off{opacity:.65}
+.item details{margin-top:6px;padding:0;border:0;background:none;font-size:.9rem}
+.cat{display:flex;justify-content:space-between;gap:12px;margin-top:8px;flex-wrap:wrap}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Moje předplatná</h1>
+    <button id="themeBtn" type="button">Tmavý režim</button>
+  </header>
+  <div id="warn" class="warn" role="alert" hidden></div>
+
+  <section class="totals">
+    <div class="box"><small>Platím měsíčně</small><strong id="monthTotal">0 Kč</strong></div>
+    <div class="box"><small>Platím ročně</small><strong id="yearTotal">0 Kč</strong></div>
+    <div class="box"><small>Běžná cena měsíčně</small><strong id="regularTotal">0 Kč</strong></div>
+    <div class="box"><small>Ušetřím měsíčně</small><strong id="savedTotal">0 Kč</strong><small id="savedYear"></small></div>
+  </section>
+
+  <details id="cats">
+    <summary>Podle kategorií</summary>
+    <div id="catList"></div>
+  </details>
+  <div id="soon" class="box soon" hidden></div>
+
+  <div class="toolbar">
+    <button class="primary" id="addBtn" type="button">+ Přidat předplatné</button>
+    <button id="clearSamplesBtn" type="button">Smazat ukázky</button>
+  </div>
+
+  <h2>Nejbližší platby a konce</h2>
+  <div id="list"></div>
+
+  <details id="remind">
+    <summary>Upozornění a kalendář</summary>
+    <label>Kolik dní předem upozornit <input id="daysInput" inputmode="numeric"></label>
+    <label>Do kalendáře na kolik měsíců dopředu
+      <select id="horizon"><option value="3">3 měsíce</option><option value="6">6 měsíců</option><option value="12">12 měsíců</option></select>
+    </label>
+    <div class="actions"><button type="button" id="icsBtn">Stáhnout soubor pro kalendář</button></div>
+    <p id="icsInfo" class="meta" role="status"></p>
+    <p class="meta">Zavřená aplikace sama neupozorní, o to se postará kalendář. Po změně data nebo ceny soubor stáhni a nahraj znovu.</p>
+  </details>
+
+  <details>
+    <summary>Kurzy měn</summary>
+    <div class="two">
+      <label>1 EUR v Kč <input id="rateEUR" inputmode="decimal"></label>
+      <label>1 USD v Kč <input id="rateUSD" inputmode="decimal"></label>
+    </div>
+    <p class="meta">Kurzy jsou orientační. Uprav si je podle svého výpisu z banky.</p>
+  </details>
+
+  <details id="backup">
+    <summary>Záloha a obnovení</summary>
+    <p class="meta">Záloha je soubor s tvými předplatnými. Nahrání nahradí současný seznam.</p>
+    <div class="actions">
+      <button type="button" id="exportBtn">Stáhnout zálohu</button>
+      <button type="button" id="importBtn">Nahrát ze souboru</button>
+    </div>
+    <input type="file" id="importFile" accept=".json,application/json" hidden>
+    <p id="backupInfo" class="meta" role="status"></p>
+  </details>
+
+  <details id="diag">
+    <summary>Diagnostika</summary>
+    <p class="meta">Záznam, co se v aplikaci dělo. Neobsahuje názvy služeb, ceny ani poznámky.</p>
+    <button id="copyBtn" type="button">Zkopírovat záznam</button>
+    <span id="copyInfo" class="meta" role="status"></span>
+    <textarea id="logText" rows="8" readonly></textarea>
+  </details>
+
+  <p class="meta">Verze 0.5 · Data jsou uložená jen v tomto zařízení.</p>
+</main>
+
+<dialog id="dlg">
+  <form id="form" novalidate>
+    <h2 id="dlgTitle" style="margin-top:0">Nové předplatné</h2>
+    <label>Název služby <input id="fName" maxlength="80"></label>
+    <label>Kategorie
+      <select id="fCategory"><option>AI</option><option>Video</option><option>Hudba</option><option>Ostatní</option></select>
+    </label>
+    <div class="two">
+      <label>Platím <input id="fPrice" inputmode="decimal"></label>
+      <label>Měna <select id="fCurrency"><option>CZK</option><option>EUR</option><option>USD</option></select></label>
+    </div>
+    <label>Běžná cena (nepovinné, stejná měna a období) <input id="fRegular" inputmode="decimal"></label>
+    <label>Jak často platím
+      <select id="fPeriod"><option value="1">Měsíčně</option><option value="3">Čtvrtletně</option><option value="12">Ročně</option></select>
+    </label>
+    <label class="check"><input id="fAuto" type="checkbox"> Obnovuje se automaticky</label>
+    <label id="endRow">Končí dne <input id="fEnd" type="date"></label>
+    <label>Zkušební doba zdarma do (nepovinné) <input id="fTrial" type="date"></label>
+    <div class="two">
+      <label>Začátek (nepovinné) <input id="fStart" type="date"></label>
+      <label>Další platba (když víš) <input id="fNext" type="date"></label>
+    </div>
+    <label class="check" id="typoRow"><input id="fTypo" type="checkbox"> Jen opravuji překlep v ceně (nezapisovat do historie)</label>
+    <label>Poznámka (ne čísla karet ani hesla) <textarea id="fNote" rows="2" maxlength="500"></textarea></label>
+    <p class="error" id="formError" role="alert"></p>
+    <div class="actions">
+      <button class="primary" type="submit">Uložit</button>
+      <button type="button" id="cancelBtn">Zrušit</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+"use strict";
+const VERSION = "0.5";
+// Každá změna tvaru dat má nový klíč, starší verze si nechávají svá data.
+const KEY = "predplatna_data_v3", OLD_KEYS = ["predplatna_data_v2", "predplatna_data"], LOG_KEY = "predplatna_log", THEME_KEY = "predplatna_theme";
+const $ = id => document.getElementById(id);
+const PERIODS = {1: "měsíčně", 3: "čtvrtletně", 12: "ročně"};
+
+let storageOk = true;   // false = nepodařilo se uložit
+let locked = false;     // true = uložená data nejdou přečíst, nepřepisovat je
+let log = [];
+let editingId = null;
+let formShown = null;   // datum a frekvence zobrazené při otevření úpravy
+
+function read(key){ try { return localStorage.getItem(key); } catch(e) { storageOk = false; return null; } }
+function write(key, value){ try { localStorage.setItem(key, value); return true; } catch(e) { storageOk = false; return false; } }
+
+function addLog(msg){
+  log.push(new Date().toISOString() + "  " + msg);
+  log = log.slice(-100);
+  write(LOG_KEY, JSON.stringify(log));
+  $("logText").value = report();
+}
+function report(){
+  return ["Moje předplatná " + VERSION, navigator.userAgent,
+    "Ukládání: " + (storageOk ? "v pořádku" : "NEFUNGUJE"),
+    "Počet položek: " + (data ? data.subs.length : "?"), "---", ...log].join("\n");
+}
+window.addEventListener("error", e => addLog("CHYBA: " + e.message + " (řádek " + e.lineno + ")"));
+
+/* ---------- datumy ---------- */
+const pad = n => String(n).padStart(2, "0");
+const toISO = (y, m, d) => y + "-" + pad(m) + "-" + pad(d);
+function today(){ const d = new Date(); return toISO(d.getFullYear(), d.getMonth()+1, d.getDate()); }
+function parts(iso){ return iso.split("-").map(Number); }
+function addDays(iso, n){
+  const [y,m,d] = parts(iso), x = new Date(Date.UTC(y, m-1, d+n));
+  return toISO(x.getUTCFullYear(), x.getUTCMonth()+1, x.getUTCDate());
+}
+// Posun o měsíce. 31. ledna + 1 měsíc = poslední den února.
+function addMonths(iso, n){
+  const [y,m,d] = parts(iso), first = new Date(Date.UTC(y, m-1+n, 1));
+  const ny = first.getUTCFullYear(), nm = first.getUTCMonth();
+  const last = new Date(Date.UTC(ny, nm+1, 0)).getUTCDate();
+  return toISO(ny, nm+1, Math.min(d, last));
+}
+// Počítá vždy od zadaného data, takže se den v měsíci postupně "neztratí".
+function nextPayment(anchor, months, from){
+  let k = 0, date = anchor;
+  while (date < from && k < 5000) { k++; date = addMonths(anchor, k * months); }
+  return date;
+}
+function daysBetween(a, b){
+  const [y1,m1,d1] = parts(a), [y2,m2,d2] = parts(b);
+  return Math.round((Date.UTC(y2,m2-1,d2) - Date.UTC(y1,m1-1,d1)) / 86400000);
+}
+const czDate = iso => { const [y,m,d] = parts(iso); return d + ". " + m + ". " + y; };
+
+/* ---------- data ---------- */
+function samples(){
+  const t = today();
+  const s = (id, name, category, price, currency, period, days, note) =>
+    ({id, name, category, price, currency, period, start: "", anchor: addDays(t, days), note, sample: true});
+  return [
+    s("u1", "Chytrý pomocník (ukázka)", "AI", 20, "USD", 1, 2, "Vymyšlený příklad"),
+    s("u2", "Kino doma (ukázka)", "Video", 259, "CZK", 1, 6, ""),
+    s("u3", "Melodie (ukázka)", "Hudba", 1690, "CZK", 12, 40, "")
+  ];
+}
+const DEFAULT_RATES = {EUR: 24.3, USD: 21};
+let data = null;
+
+function readData(){
+  for (const k of [KEY, ...OLD_KEYS]) { const v = read(k); if (v !== null) return v; }
+  return null;
+}
+// Doplní údaje, které starší verze neznaly.
+function upgrade(d){
+  d.days = Array.isArray(d.days) && d.days.length ? d.days : [7, 3, 1];
+  d.subs = d.subs.map(s => ({auto: true, end: "", trial: "", paused: false, history: [], ...s}));
+  return d;
+}
+function load(){
+  try { log = JSON.parse(read(LOG_KEY)) || []; } catch(e) { log = []; }
+  const raw = readData();
+  if (raw === null) { data = upgrade({rates: {...DEFAULT_RATES}, subs: samples()}); save(); return; }
+  try {
+    const d = JSON.parse(raw);
+    if (!d || !Array.isArray(d.subs)) throw new Error("neplatný tvar");
+    d.rates = Object.assign({...DEFAULT_RATES}, d.rates);
+    data = upgrade(d);
+  } catch(e) {
+    locked = true;
+    data = upgrade({rates: {...DEFAULT_RATES}, subs: []});
+    log.push("CHYBA: uložená data nejdou přečíst: " + e.name);
+  }
+}
+function save(){ return locked ? false : write(KEY, JSON.stringify(data)); }
+
+/* ---------- zobrazení ---------- */
+// Celé částky bez haléřů, ostatní vždy se dvěma místy.
+function money(value, currency){
+  const r = Math.round(value * 100) / 100, digits = Number.isInteger(r) ? 0 : 2;
+  return new Intl.NumberFormat("cs-CZ",
+    {style: "currency", currency, minimumFractionDigits: digits, maximumFractionDigits: digits}).format(r);
+}
+const toCZK = (s, value = s.price) => value * (s.currency === "CZK" ? 1 : data.rates[s.currency]);
+const hasRegular = s => typeof s.regular === "number";
+const esc = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// Od kterého data se počítají platby.
+const payAnchor = s => s.trial && (!s.anchor || s.anchor < s.trial) ? s.trial : s.anchor;
+// V jakém stavu předplatné je a jaké je jeho nejbližší datum.
+function info(s, t){
+  if (s.paused) return {state: "paused", date: ""};
+  if (s.trial && s.trial >= t) return {state: "trial", date: s.trial};
+  if (!s.auto) {
+    const end = s.end || s.trial;
+    return !end ? {state: "nodate", date: ""} : {state: end < t ? "ended" : "ending", date: end};
+  }
+  const a = payAnchor(s);
+  return a ? {state: "pay", date: nextPayment(a, s.period, t)} : {state: "nodate", date: ""};
+}
+const counted = state => ["pay", "ending", "nodate"].includes(state);
+const WHAT = {pay: "platba", trial: "končí zkušební doba", ending: "končí předplatné"};
+const inDays = n => n === 0 ? "dnes" : n === 1 ? "zítra" : "za " + n + (n < 5 ? " dny" : " dní");
+
+function level(days){
+  const list = [...data.days].sort((a, b) => a - b);
+  const i = list.findIndex(n => days <= n);
+  return i < 0 ? "" : ["red", "orange", "yellow"][Math.min(i, 2)];
+}
+function priceChange(h){
+  if (h.currency !== h.oldCurrency) return money(h.from, h.oldCurrency) + " → " + money(h.to, h.currency);
+  return (h.to > h.from ? "zdražení o " : "zlevnění o ") + money(Math.abs(h.to - h.from), h.currency);
+}
+
+function render(){
+  const t = today();
+  const rows = data.subs.map(s => ({s, ...info(s, t)}))
+    .sort((a, b) => (a.date && counted(a.state) || a.state === "trial" ? a.date : a.state === "nodate" ? "9998" : "9999")
+      .localeCompare(b.date && counted(b.state) || b.state === "trial" ? b.date : b.state === "nodate" ? "9998" : "9999")
+      || a.s.name.localeCompare(b.s.name, "cs"));
+
+  let monthly = 0, regular = 0;
+  const cats = {};
+  for (const {s, state} of rows) {
+    if (!counted(state)) continue;
+    const m = toCZK(s) / s.period;
+    monthly += m;
+    regular += toCZK(s, hasRegular(s) ? s.regular : s.price) / s.period;
+    cats[s.category] = (cats[s.category] || 0) + m;
+  }
+  $("monthTotal").textContent = money(monthly, "CZK");
+  $("yearTotal").textContent = money(monthly * 12, "CZK");
+  $("regularTotal").textContent = money(regular, "CZK");
+  $("savedTotal").textContent = money(regular - monthly, "CZK");
+  $("savedYear").textContent = "ročně " + money((regular - monthly) * 12, "CZK");
+  $("catList").innerHTML = Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([name, m]) =>
+    '<div class="cat"><span>' + esc(name) + "</span><span>" + money(m, "CZK") + " měsíčně · " + money(m * 12, "CZK") + " ročně</span></div>").join("");
+
+  const limit = Math.max(...data.days);
+  const soon = rows.filter(r => WHAT[r.state] && daysBetween(t, r.date) <= limit);
+  $("soon").hidden = !soon.length;
+  $("soon").innerHTML = "<strong style='font-size:1rem'>Blíží se</strong><ul>" + soon.map(r =>
+    "<li>" + esc(r.s.name) + " – " + WHAT[r.state] + " " + inDays(daysBetween(t, r.date)) + "</li>").join("") + "</ul>";
+
+  $("list").innerHTML = rows.length ? rows.map(({s, state, date}) => {
+    const off = state === "paused" || state === "ended";
+    const color = WHAT[state] ? level(daysBetween(t, date)) : "";
+    const czk = s.currency === "CZK" ? "" : '<div class="meta">asi ' + money(toCZK(s), "CZK") + "</div>";
+    const when = state === "paused" ? '<div class="meta">Pozastaveno, do součtů se nepočítá</div>'
+      : state === "ended" ? '<div class="meta">Skončilo ' + czDate(date) + "</div>"
+      : state === "nodate" ? '<div class="meta">Datum platby chybí</div>'
+      : '<div class="when">' + czDate(date) + " · " + WHAT[state] + " " + inDays(daysBetween(t, date)) + "</div>";
+    const last = s.history[s.history.length - 1];
+    const history = last ? "<details><summary>Cena: " + priceChange(last) + " (" + czDate(last.date) + ")</summary>" +
+      [...s.history].reverse().map(h => "<div>" + czDate(h.date) + ": " + money(h.from, h.oldCurrency) + " → " + money(h.to, h.currency) + "</div>").join("") + "</details>" : "";
+    const id = esc(s.id);
+    return '<article class="item ' + color + (off ? " off" : "") + '">' +
+      '<div class="row"><div><div class="name">' + esc(s.name) + '</div>' +
+      '<div class="meta">' + esc(s.category) + " · " + PERIODS[s.period] + '</div></div>' +
+      '<div><div class="price">' + money(s.price, s.currency) + "</div>" + czk + "</div></div>" + when +
+      (hasRegular(s) ? '<div class="meta">Běžně ' + money(s.regular, s.currency) + " · ušetřím " + money(s.regular - s.price, s.currency) + "</div>" : "") +
+      (s.note ? '<div class="note">' + esc(s.note) + "</div>" : "") + history +
+      '<div class="actions"><button type="button" data-edit="' + id + '">Upravit</button>' +
+      '<button type="button" data-pause="' + id + '">' + (s.paused ? "Obnovit" : "Pozastavit") + "</button>" +
+      '<button type="button" class="danger" data-del="' + id + '">Smazat</button></div></article>';
+  }).join("") : '<p class="meta">Zatím tu nic není. Přidej první předplatné.</p>';
+
+  $("clearSamplesBtn").hidden = !data.subs.some(s => s.sample);
+  $("addBtn").disabled = locked;
+
+  const warn = locked ? "Uložená data se nepodařilo přečíst. Nic nepřepisuji. Pošli mi záznam z Diagnostiky."
+    : !storageOk ? "Prohlížeč nedovoluje ukládat. Po zavření se změny ztratí." : "";
+  $("warn").textContent = warn;
+  $("warn").hidden = !warn;
+  $("logText").value = report();
+}
+
+/* ---------- formulář ---------- */
+function openForm(id){
+  editingId = id || null;
+  const s = data.subs.find(x => x.id === id);
+  $("form").reset();
+  $("formError").textContent = "";
+  $("dlgTitle").textContent = s ? "Upravit předplatné" : "Nové předplatné";
+  formShown = null;
+  $("fAuto").checked = s ? s.auto : true;
+  $("fEnd").value = s ? s.end : "";
+  $("fTrial").value = s ? s.trial : "";
+  $("endRow").hidden = $("fAuto").checked;
+  $("typoRow").hidden = !s;
+  if (s) {
+    const next = s.anchor ? nextPayment(s.anchor, s.period, today()) : "";
+    $("fRegular").value = hasRegular(s) ? String(s.regular).replace(".", ",") : "";
+    $("fName").value = s.name; $("fCategory").value = s.category;
+    $("fPrice").value = String(s.price).replace(".", ",");
+    $("fCurrency").value = s.currency; $("fPeriod").value = s.period;
+    $("fStart").value = s.start; $("fNext").value = next; $("fNote").value = s.note;
+    formShown = {next, period: s.period};
+  }
+  $("dlg").showModal();
+}
+const parseNum = v => { const t = v.replace(/\s/g, "").replace(",", "."); return /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN; };
+
+$("form").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = $("fName").value.trim(), price = parseNum($("fPrice").value),
+        next = $("fNext").value, period = Number($("fPeriod").value),
+        regularText = $("fRegular").value.trim(), regular = regularText ? parseNum(regularText) : null;
+  const error = !name ? "Doplň název služby." : isNaN(price) ? "Cena musí být číslo, například 259 nebo 9,99."
+    : (regularText && isNaN(regular)) ? "Běžná cena musí být číslo, nebo ji nech prázdnou."
+    : [next, $("fEnd").value, $("fTrial").value].some(d => d && (d < "2000-01-01" || d > "2100-12-31")) ? "Zkontroluj rok u zadaných dat."
+    : (!$("fAuto").checked && !$("fEnd").value && !$("fTrial").value) ? "Doplň, kdy předplatné končí." : "";
+  if (error) { $("formError").textContent = error; return; }
+  const old = data.subs.find(x => x.id === editingId);
+  // Když se datum ani frekvence nezměnily, zůstává původní výchozí datum.
+  const keep = old && formShown && formShown.next === next && formShown.period === period;
+  const item = {id: old ? old.id : "p" + Date.now().toString(36), name, category: $("fCategory").value,
+    price, regular, currency: $("fCurrency").value, period, start: $("fStart").value,
+    anchor: keep ? old.anchor : next, note: $("fNote").value.trim(), sample: false,
+    auto: $("fAuto").checked, end: $("fAuto").checked ? "" : $("fEnd").value, trial: $("fTrial").value,
+    paused: old ? old.paused : false, history: old ? old.history : []};
+  if (old && !$("fTypo").checked && (old.price !== price || old.currency !== item.currency))
+    item.history = [...old.history, {date: today(), from: old.price, oldCurrency: old.currency, to: price, currency: item.currency}].slice(-50);
+  if (old) data.subs[data.subs.indexOf(old)] = item; else data.subs.push(item);
+  const ok = save();
+  $("dlg").close();
+  addLog((old ? "Upraveno " : "Přidáno ") + item.id + (ok ? "" : " (NEULOŽENO)"));
+  render();
+});
+
+$("list").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.edit) openForm(b.dataset.edit);
+  if (b.dataset.pause) {
+    const s = data.subs.find(x => x.id === b.dataset.pause);
+    s.paused = !s.paused;
+    save(); addLog((s.paused ? "Pozastaveno " : "Obnoveno ") + s.id); render();
+  }
+  if (b.dataset.del) {
+    const s = data.subs.find(x => x.id === b.dataset.del);
+    if (!s || !confirm("Opravdu smazat „" + s.name + "“? Nejde to vrátit.")) return;
+    data.subs = data.subs.filter(x => x !== s);
+    save(); addLog("Smazáno " + s.id); render();
+  }
+});
+$("addBtn").addEventListener("click", () => openForm());
+$("fAuto").addEventListener("change", () => $("endRow").hidden = $("fAuto").checked);
+$("cancelBtn").addEventListener("click", () => $("dlg").close());
+$("clearSamplesBtn").addEventListener("click", () => {
+  if (!confirm("Smazat ukázková předplatná?")) return;
+  data.subs = data.subs.filter(s => !s.sample);
+  save(); addLog("Ukázky smazány"); render();
+});
+
+for (const cur of ["EUR", "USD"]) {
+  $("rate" + cur).addEventListener("change", e => {
+    const v = parseNum(e.target.value);
+    if (v > 0) { data.rates[cur] = v; save(); addLog("Změněn kurz " + cur); render(); }
+    e.target.value = String(data.rates[cur]).replace(".", ",");
+  });
+}
+
+/* ---------- záloha ---------- */
+$("exportBtn").addEventListener("click", () => {
+  download("predplatna-zaloha-" + today() + ".json",
+    JSON.stringify({app: "predplatna", schema: 3, rates: data.rates, days: data.days, subs: data.subs}, null, 2), "application/json");
+  $("backupInfo").textContent = "Záloha je ve stažených souborech.";
+  addLog("Záloha stažena");
+});
+
+// Ze souboru převezme jen známé údaje a každý zkontroluje.
+function checkBackup(d){
+  if (!d || d.app !== "predplatna" || !Array.isArray(d.subs)) throw new Error("cizí soubor");
+  const amount = v => typeof v === "number" && isFinite(v) && v >= 0;
+  const date = v => v === "" || /^(20\d\d|2100)-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v);
+  const subs = d.subs.map((s, i) => {
+    if (!s || typeof s.name !== "string" || !s.name.trim() || !amount(s.price) || !(s.regular == null || amount(s.regular))
+        || !["CZK","EUR","USD"].includes(s.currency) || ![1,3,12].includes(s.period) || !date(s.anchor)) throw new Error("vadná položka " + (i+1));
+    const day = v => typeof v === "string" && date(v) ? v : "";
+    const history = (Array.isArray(s.history) ? s.history : []).filter(h => h && day(h.date) && amount(h.from) && amount(h.to)
+      && ["CZK","EUR","USD"].includes(h.currency) && ["CZK","EUR","USD"].includes(h.oldCurrency))
+      .map(h => ({date: h.date, from: h.from, oldCurrency: h.oldCurrency, to: h.to, currency: h.currency})).slice(-50);
+    return {auto: s.auto !== false, end: day(s.end), trial: day(s.trial), paused: s.paused === true, history,
+      id: typeof s.id === "string" && /^[\w-]{1,40}$/.test(s.id) && d.subs.findIndex(x => x && x.id === s.id) === i ? s.id : "i" + Date.now().toString(36) + i, name: s.name.slice(0,80),
+      category: ["AI","Video","Hudba","Ostatní"].includes(s.category) ? s.category : "Ostatní",
+      price: s.price, regular: s.regular ?? null, currency: s.currency, period: s.period,
+      start: typeof s.start === "string" && date(s.start) ? s.start : "", anchor: s.anchor,
+      note: typeof s.note === "string" ? s.note.slice(0,500) : "", sample: s.sample === true};
+  });
+  const rates = {...data.rates};
+  for (const c of ["EUR","USD"]) if (d.rates && amount(d.rates[c]) && d.rates[c] > 0) rates[c] = d.rates[c];
+  return upgrade({rates, days: checkDays(d.days) || data.days, subs});
+}
+
+$("importBtn").addEventListener("click", () => $("importFile").click());
+$("importFile").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  let incoming;
+  try { incoming = checkBackup(JSON.parse(await file.text())); }
+  catch(err) {
+    $("backupInfo").textContent = "Tenhle soubor neumím nahrát. Nic se nezměnilo.";
+    addLog("Nahrání se nepovedlo: " + err.name); return;
+  }
+  if (!confirm("V souboru je " + incoming.subs.length + " položek. Nahradí současný seznam (" + data.subs.length + "). Pokračovat?")) return;
+  if (locked) write(KEY + "_poskozena", readData());
+  data = incoming; locked = false;
+  $("daysInput").value = data.days.join(", ");
+  const ok = save();
+  for (const cur of ["EUR", "USD"]) $("rate" + cur).value = String(data.rates[cur]).replace(".", ",");
+  $("backupInfo").textContent = ok ? "Nahráno." : "Nahráno, ale nepodařilo se uložit.";
+  addLog("Nahráno ze souboru, položek: " + data.subs.length + (ok ? "" : " (NEULOŽENO)"));
+  render();
+});
+
+/* ---------- upozornění a kalendář ---------- */
+function checkDays(list){
+  if (!Array.isArray(list) || !list.length || list.length > 5) return null;
+  return list.every(n => Number.isInteger(n) && n >= 1 && n <= 60) ? [...new Set(list)].sort((a, b) => b - a) : null;
+}
+$("daysInput").addEventListener("change", e => {
+  const days = checkDays(e.target.value.split(/[,; ]+/).filter(Boolean).map(Number));
+  if (days) { data.days = days; save(); addLog("Změněny dny upozornění"); render(); }
+  e.target.value = data.days.join(", ");
+  $("icsInfo").textContent = days ? "" : "Zadej 1 až 5 čísel od 1 do 60, například 7, 3, 1.";
+});
+
+// Všechny platby a konce od dneška po zvolený počet měsíců.
+function upcoming(s, t, horizon){
+  const first = info(s, t), out = [];
+  if (!WHAT[first.state]) return out;
+  if (first.state !== "pay") {
+    if (first.date <= horizon) out.push({date: first.date, what: WHAT[first.state]});
+    if (first.state !== "trial" || !s.auto) return out;
+  }
+  const a = payAnchor(s);
+  for (let k = 0; k < 5000; k++) {
+    const d = addMonths(a, k * s.period);
+    if (d > horizon) break;
+    if (d >= t && !(first.state === "trial" && d <= s.trial)) out.push({date: d, what: "platba"});
+  }
+  return out;
+}
+const icsText = v => v.replace(/\\/g, "\\\\").replace(/[;,]/g, "\\$&").replace(/\r?\n/g, "\\n");
+// Kalendářový soubor smí mít řádek nejvýš 75 bajtů, delší se zalamuje.
+function fold(line){
+  const enc = new TextEncoder();
+  let out = "", size = 0;
+  for (const ch of line) {
+    const n = enc.encode(ch).length;
+    if (size + n > 74) { out += "\r\n "; size = 1; }
+    out += ch; size += n;
+  }
+  return out;
+}
+function buildICS(months){
+  const t = today(), horizon = addMonths(t, months), compact = d => d.replace(/-/g, "");
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Moje predplatna//CS", "CALSCALE:GREGORIAN"];
+  let count = 0;
+  const event = (uid, date, title) => {
+    count++;
+    lines.push("BEGIN:VEVENT", "UID:" + uid + "@predplatna", "DTSTAMP:" + stamp,
+      "DTSTART:" + compact(date) + "T090000", "DTEND:" + compact(date) + "T091500",
+      "SUMMARY:" + icsText(title), "TRANSP:TRANSPARENT",
+      "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + icsText(title), "TRIGGER:PT0M", "END:VALARM", "END:VEVENT");
+  };
+  for (const s of data.subs.filter(s => !s.sample))
+    for (const {date, what} of upcoming(s, t, horizon)) {
+      const label = s.name + ": " + what + (what === "končí předplatné" ? "" : " " + money(s.price, s.currency));
+      const uid = s.id + "-" + compact(date);
+      event(uid, date, label);
+      for (const n of data.days) {
+        const before = addDays(date, -n);
+        if (before >= t) event(uid + "-" + n, before, (n === 1 ? "Zítra" : n < 5 ? "Za " + n + " dny" : "Za " + n + " dní") + " – " + label);
+      }
+    }
+  lines.push("END:VCALENDAR");
+  return {count, text: lines.map(fold).join("\r\n") + "\r\n"};
+}
+function download(name, text, type){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], {type}));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$("icsBtn").addEventListener("click", () => {
+  const {count, text} = buildICS(Number($("horizon").value));
+  if (!count) { $("icsInfo").textContent = "Není co exportovat. Doplň data plateb (ukázky se neexportují)."; return; }
+  download("predplatna-kalendar.ics", text, "text/calendar");
+  $("icsInfo").textContent = "Staženo, počet událostí: " + count + ".";
+  addLog("Export do kalendáře, událostí: " + count);
+});
+
+if ("serviceWorker" in navigator && location.protocol !== "file:")
+  navigator.serviceWorker.register("sw.js").catch(e => addLog("Offline režim se nezapnul: " + e.name));
+
+/* ---------- vzhled ---------- */
+function setTheme(theme){
+  document.documentElement.dataset.theme = theme;
+  $("themeBtn").textContent = theme === "dark" ? "Světlý režim" : "Tmavý režim";
+}
+$("themeBtn").addEventListener("click", () => {
+  const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  setTheme(theme); write(THEME_KEY, theme);
+});
+
+$("copyBtn").addEventListener("click", async () => {
+  const text = report();
+  $("logText").value = text;
+  try { await navigator.clipboard.writeText(text); }
+  catch(e) { $("logText").select(); if (!document.execCommand("copy")) { $("copyInfo").textContent = "Označ text níže a zkopíruj ho ručně."; return; } }
+  $("copyInfo").textContent = "Zkopírováno.";
+});
+
+load();
+setTheme(read(THEME_KEY) || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+for (const cur of ["EUR", "USD"]) $("rate" + cur).value = String(data.rates[cur]).replace(".", ",");
+$("daysInput").value = data.days.join(", ");
+addLog("Aplikace spuštěna");
+render();
+// Když necháš aplikaci otevřenou přes půlnoc, datumy se přepočítají.
+document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+setInterval(render, 60 * 60 * 1000);
+</script>
+</body>
+</html>
